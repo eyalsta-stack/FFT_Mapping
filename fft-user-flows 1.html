@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FFT User Flows — Payoneer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    var btn = document.querySelector('[data-tab="' + tab + '"]');
+    var panel = document.getElementById('tab-' + tab);
+    if (btn) btn.classList.add('active');
+    if (panel) panel.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --canvas: #ffffff;
+    --border: #dde1e7;
+    --connector: #c8cdd6;
+    --text-1: #0d1117;
+    --text-2: #4b5563;
+    --text-3: #9ca3af;
+
+    --blue-fill: #eff8ff;
+    --blue-stroke: #93c5fd;
+    --blue-text: #1d4ed8;
+
+    --amber-fill: #fffbeb;
+    --amber-stroke: #fcd34d;
+    --amber-text: #92400e;
+
+    --purple-fill: #f5f3ff;
+    --purple-stroke: #c4b5fd;
+    --purple-text: #5b21b6;
+
+    --green-fill: #f0fdf4;
+    --green-stroke: #6ee7b7;
+    --green-text: #065f46;
+
+    --red-fill: #fff1f2;
+    --red-stroke: #fca5a5;
+    --red-text: #9f1239;
+
+    --gray-fill: #f9fafb;
+    --gray-stroke: #d1d5db;
+    --gray-text: #374151;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .site-header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 22px 48px;
+  }
+  .header-inner {
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #3b82f6;
+    margin-bottom: 4px;
+  }
+  .site-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .site-header .sub {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+  .date-pill {
+    font-size: 11px;
+    color: var(--text-3);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  /* ── Tab Nav ── */
+  .tab-nav {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow-x: auto;
+  }
+  .tab-nav-inner {
+    margin: 0 auto;
+    display: flex;
+  }
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 20px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-3);
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tab-btn:hover { color: var(--text-2); }
+  .tab-btn.active { color: var(--text-1); border-bottom-color: var(--text-1); }
+  .seg-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* ── Page layout ── */
+  .page { padding: 32px 48px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Segment header strip ── */
+  .seg-strip {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .seg-strip-left h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 3px;
+  }
+  .seg-strip-left p {
+    font-size: 12px;
+    color: var(--text-2);
+    max-width: 560px;
+    line-height: 1.5;
+  }
+  .seg-badges {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+  .badge-ind { background: #dbeafe; color: #1e40af; }
+  .badge-co  { background: #ccfbf1; color: #115e59; }
+  .badge-core    { background: #dcfce7; color: #166534; }
+  .badge-noncore { background: #fef9c3; color: #854d0e; }
+
+  .avail-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .avail-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .ac-yes    { background: var(--green-fill); color: var(--green-text); }
+  .ac-cond   { background: var(--amber-fill); color: var(--amber-text); }
+  .ac-no     { background: var(--gray-fill);  color: var(--text-3); border: 1px solid var(--border); }
+  .avail-chip .aci { font-weight: 700; font-size: 12px; }
+
+  /* ══════════════════════════
+     FLOW CANVAS
+  ══════════════════════════ */
+  .flow-canvas {
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 0 48px;
+    overflow-x: auto;
+    margin: 24px -48px 0;
+  }
+  .flow-inner {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 100%;
+    padding: 0 32px;
+    box-sizing: border-box;
+  }
+
+  /* The main vertical flow spine */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* ── Node: START / END terminal ── */
+  .node-start {
+    background: var(--text-1);
+    color: white;
+    border-radius: 100px;
+    padding: 8px 28px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .node-start .sub-label {
+    font-size: 10px;
+    font-weight: 400;
+    opacity: 0.6;
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* ── Node: STEP (action / waiting / info) ── */
+  .node-step {
+    border-radius: 8px;
+    padding: 11px 18px;
+    min-width: 200px;
+    max-width: 260px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .node-step .nt { /* node type label */
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+    opacity: 0.75;
+  }
+  .node-step .nl { /* node label */
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .node-step .nd { /* node description */
+    font-size: 11px;
+    margin-top: 3px;
+    opacity: 0.75;
+    line-height: 1.4;
+  }
+  .node-step .nn { /* node note */
+    font-size: 10px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px dashed rgba(0,0,0,0.1);
+    opacity: 0.65;
+    line-height: 1.4;
+  }
+  /* colors */
+  .ns-action  { background: var(--blue-fill);   border: 1.5px solid var(--blue-stroke);   color: var(--blue-text); }
+  .ns-waiting { background: var(--purple-fill);  border: 1.5px solid var(--purple-stroke); color: var(--purple-text); }
+  .ns-success { background: var(--green-fill);   border: 1.5px solid var(--green-stroke);  color: var(--green-text); }
+  .ns-error   { background: var(--red-fill);     border: 1.5px solid var(--red-stroke);    color: var(--red-text); }
+  .ns-info    { background: var(--gray-fill);    border: 1.5px dashed var(--gray-stroke);  color: var(--gray-text); }
+  .ns-blocked {
+    background: var(--gray-fill);
+    border: 1.5px dashed var(--gray-stroke);
+    color: var(--text-3);
+    opacity: 0.8;
+  }
+
+  /* ── Node: DECISION diamond ── */
+  .node-decision {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    height: 96px;
+    width: 100%;
+    max-width: 300px;
+  }
+  .node-decision::before {
+    content: '';
+    position: absolute;
+    width: 88px;
+    height: 88px;
+    background: var(--amber-fill);
+    border: 1.5px solid var(--amber-stroke);
+    transform: rotate(45deg);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .node-decision .dl {
+    position: relative;
+    z-index: 1;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--amber-text);
+    text-align: center;
+    max-width: 100px;
+    line-height: 1.3;
+  }
+
+  /* ── Arrow ── */
+  .arr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .arr .line {
+    width: 1.5px;
+    background: var(--connector);
+    flex-shrink: 0;
+  }
+  .arr .head {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid var(--connector);
+    margin-top: -1px;
+  }
+  /* Default arrow size */
+  .arr.sm .line { height: 16px; }
+  .arr.md .line { height: 24px; }
+  .arr.lg .line { height: 36px; }
+
+  /* ── Fork: split into branches ── */
+  .fork-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  /* The T-bar connector above branches */
+  .fork-bar {
+    position: relative;
+    width: 100%;
+    height: 32px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  /* Vertical line from decision down to horizontal bar */
+  .fork-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1.5px;
+    height: 16px;
+    background: var(--connector);
+  }
+  /* Horizontal bar */
+  .fork-bar::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: var(--fork-left, 20%);
+    right: var(--fork-right, 20%);
+    height: 1.5px;
+    background: var(--connector);
+  }
+
+  /* Each branch in the fork */
+  .fork-branches {
+    display: flex;
+    width: 100%;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .fork-branch {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+  }
+
+  /* Small line from horizontal bar down into each branch */
+  .fork-branch-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .fork-branch-top .line-down {
+    width: 1.5px;
+    height: 14px;
+    background: var(--connector);
+  }
+  .fork-branch-top .arrow-tip {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--connector);
+    margin-top: -1px;
+  }
+
+  /* Branch label chip — sits on the line */
+  .branch-chip {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .bc-yes      { background: var(--green-fill);  color: var(--green-text); }
+  .bc-no       { background: var(--red-fill);    color: var(--red-text); }
+  .bc-card     { background: var(--blue-fill);   color: var(--blue-text); }
+  .bc-noncard  { background: var(--purple-fill); color: var(--purple-text); }
+  .bc-b2c      { background: var(--green-fill);  color: var(--green-text); }
+  .bc-b2b      { background: var(--blue-fill);   color: var(--blue-text); }
+  .bc-opt      { background: var(--gray-fill);   color: var(--gray-text); border: 1px solid var(--border); }
+
+  /* ── OR divider (between parallel paths in same branch) ── */
+  .or-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 260px;
+    margin: 2px 0;
+  }
+  .or-row::before, .or-row::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .or-row span {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* ── Inline note ── */
+  .flow-note {
+    font-size: 10px;
+    color: var(--text-3);
+    text-align: center;
+    max-width: 230px;
+    line-height: 1.4;
+    padding: 5px 10px;
+    background: var(--bg);
+    border-radius: 5px;
+  }
+  .flow-note b { color: var(--text-2); }
+
+  /* ── Blocked section (below flow, for non-core) ── */
+  .blocked-section {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .blocked-card {
+    flex: 1;
+    min-width: 200px;
+    background: var(--gray-fill);
+    border: 1px dashed var(--gray-stroke);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .blocked-card .bch {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-3);
+    margin-bottom: 5px;
+  }
+  .blocked-card .bch .x { color: var(--red-stroke); }
+  .blocked-card p { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+
+  /* Unlock chip after RA active */
+  .unlocks-box {
+    background: #f0fdf4;
+    border: 1px solid #6ee7b7;
+    border-radius: 8px;
+    padding: 10px 16px;
+    min-width: 200px;
+    max-width: 260px;
+    text-align: center;
+  }
+  .unlocks-box .ul-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--green-text);
+    margin-bottom: 6px;
+  }
+  .unlocks-box .ul-item {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--green-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  /* ── Overview ── */
+  .ov-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .ov-stat {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .ov-stat .sv {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .ov-stat .sl {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .ov-context {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 28px;
+  }
+  .ov-context h2 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .ov-context p { font-size: 12px; color: var(--text-2); line-height: 1.7; max-width: 680px; }
+  .ov-context .states { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .ov-context .state {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .state-no { background: var(--red-fill); color: var(--red-text); }
+  .state-ok { background: var(--green-fill); color: var(--green-text); }
+
+  .ov-segs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .ov-seg {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .ov-seg:hover { border-color: #93c5fd; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .ov-seg .osl { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 3px; }
+  .osl-ind { color: #3b82f6; }
+  .osl-co  { color: #14b8a6; }
+  .ov-seg h4 { font-size: 12px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.01em; }
+  .ov-seg .osp { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .ov-seg .oi { font-size: 11px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .oi .c { color: #10b981; font-weight: 700; }
+  .oi .x { color: var(--text-3); }
+  .oi .m { color: #f59e0b; font-weight: 700; }
+  .ov-seg .og { font-size: 11px; font-weight: 600; color: #3b82f6; }
+
+  .ov-signals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .ov-signal {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sec-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .site-header, .tab-nav, .page { padding-left: 20px; padding-right: 20px; }
+    .flow-canvas { margin-left: -20px; margin-right: -20px; }
+    .ov-stats, .ov-segs { grid-template-columns: 1fr 1fr; }
+    .fork-branches { flex-direction: column; align-items: center; }
+    .fork-bar::after { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div>
+      <div class="eyebrow">Payoneer · Early Life</div>
+      <h1>First Financial Transaction (FFT)</h1>
+      <p class="sub">User flows by segment · Cross-functional reference</p>
+    </div>
+    <div class="date-pill">Jun 7, 2026</div>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">
+      <div class="seg-dot" style="background:#94a3b8"></div> Overview
+    </button>
+    <button class="tab-btn" data-tab="ind-core" onclick="switchTab('ind-core')">
+      <div class="seg-dot" style="background:#3b82f6"></div> Individual — Core
+    </button>
+    <button class="tab-btn" data-tab="co-core" onclick="switchTab('co-core')">
+      <div class="seg-dot" style="background:#14b8a6"></div> Company — Core
+    </button>
+    <button class="tab-btn" data-tab="noncore" onclick="switchTab('noncore')">
+      <div class="seg-dot" style="background:#f59e0b"></div> Non-core Countries
+    </button>
+  </div>
+</nav>
+
+<div class="page">
+
+
+<!-- ══════ OVERVIEW ══════ -->
+<div id="tab-overview" class="tab-panel active">
+
+<div class="ov-context">
+    <h2>What is FFT?</h2>
+    <p>After onboarding and account approval, a new user must receive money as their <strong>First Financial Transaction (FFT)</strong> before the account becomes fully functional. The available path depends on who the user is and where they're based.</p>
+    <div class="states">
+      <div class="state state-no">✗ Most features locked until FFT</div>
+      <div class="state state-ok">✓ Can modify some profile settings</div>
+    </div>
+  </div>
+
+  <div class="sec-label">4 Segments — click to see the flow</div>
+  <div class="ov-segs">
+    <div class="ov-seg" onclick="switchTab('ind-core')">
+      <div class="osl osl-ind">Individual</div>
+      <h4>Core Countries</h4>
+      <div class="osp">
+        <div class="oi"><span class="c">✓</span> Receiving Account</div>
+        <div class="oi"><span class="m">◑</span> Payment Request (card only)</div>
+        <div class="oi"><span class="x">✗</span> Add Funds</div>
+      </div>
+      <div class="og">View flow →</div>
+    </div>
+    <div class="ov-seg" onclick="switchTab('co-core')">
+      <div class="osl osl-co">Company</div>
+      <h4>Core Countries</h4>
+      <div class="osp">
+        <div class="oi"><span class="c">✓</span> Receiving Account</div>
+        <div class="oi"><span class="m">◑</span> Payment Request (conditional)</div>
+        <div class="oi"><span class="m">◑</span> Add Funds (conditional)</div>
+      </div>
+      <div class="og">View flow →</div>
+    </div>
+    <div class="ov-seg" onclick="switchTab('noncore')">
+      <div class="osl" style="color:#d97706;">All users</div>
+      <h4>Non-core Countries</h4>
+      <div class="osp">
+        <div class="oi"><span class="c">✓</span> Receiving Account only</div>
+        <div class="oi"><span class="x">✗</span> Payment Request</div>
+        <div class="oi"><span class="x">✗</span> Add Funds</div>
+      </div>
+      <div class="og">View flow →</div>
+    </div>
+  </div>
+
+  <div class="sec-label">Onboarding signals used to route users</div>
+  <div class="ov-signals">
+    <div class="ov-signal">🌍 Country / Region</div>
+    <div class="ov-signal">🏢 Individual or Company</div>
+    <div class="ov-signal">🔌 Marketplace integration? (+ which)</div>
+    <div class="ov-signal">💳 Payment method (card / non-card)</div>
+  </div>
+
+</div><!-- /overview -->
+
+
+<!-- ══════ INDIVIDUAL — CORE ══════ -->
+<div id="tab-ind-core" class="tab-panel">
+
+  <div class="seg-strip">
+    <div class="seg-strip-left">
+      <div class="seg-badges">
+        <span class="badge badge-ind">Individual</span>
+        <span class="badge badge-core">Core Countries</span>
+      </div>
+      <h2>Individual — Core Countries</h2>
+      <p>Freelancers, marketplace sellers, and non-company users in eligible countries. Two paths available: Receiving Account (open to all) and Payment Request (card users directly; non-card users after RA is active).</p>
+    </div>
+    <div class="avail-chips">
+      <div class="avail-chip ac-yes"><span class="aci">✓</span> Receiving Account</div>
+      <div class="avail-chip ac-cond"><span class="aci">◑</span> Payment Request (card direct / non-card: after RA)</div>
+      <div class="avail-chip ac-no"><span class="aci">✗</span> Add Funds — companies only</div>
+    </div>
+  </div>
+
+  <div class="flow-canvas">
+  <div class="flow-inner">
+    <div class="flow">
+      <div class="node-start">
+        New Payoneer user
+        <span class="sub-label">Post-onboarding · Account approved · No funds yet</span>
+      </div>
+      <div class="arr md"><div class="line"></div><div class="head"></div></div>
+    </div>
+
+    <!-- Fork: 2 paths -->
+    <div class="fork-wrap">
+      <div class="fork-bar" style="--fork-left:22%; --fork-right:22%;"></div>
+      <div class="fork-branches">
+
+        <!-- ─── RECEIVING ACCOUNT PATH ─── -->
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-opt">Receiving Account</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action">
+              <div class="nt">Action</div>
+              <div class="nl">Start RA Wizard</div>
+              <div class="nn">Multiple RAs can be requested simultaneously</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-waiting">
+              <div class="nt">Waiting</div>
+              <div class="nl">Pending status — up to 3 days</div>
+              <div class="nn">Visible on RA page under "Pending"</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-decision"><div class="dl">Bank approves?</div></div>
+            <div class="fork-wrap">
+              <div class="fork-bar" style="--fork-left:10%; --fork-right:10%;"></div>
+              <div class="fork-branches">
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-yes">YES</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-success"><div class="nt">Created</div><div class="nl">RA Active</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-decision"><div class="dl">B2C or B2B?</div></div>
+                    <div class="fork-wrap">
+                      <div class="fork-bar" style="--fork-left:5%; --fork-right:5%;"></div>
+                      <div class="fork-branches">
+                        <div class="fork-branch">
+                          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                          <div class="branch-chip bc-b2c">B2C</div>
+                          <div class="flow">
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="flow-note">ℹ️ Each marketplace has a different flow</div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Copy RA details to marketplace</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nt">Trigger</div><div class="nl">Marketplace sends money in</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                          </div>
+                        </div>
+                        <div class="fork-branch">
+                          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                          <div class="branch-chip bc-b2b">B2B</div>
+                          <div class="flow">
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Send RA details to customer</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nt">Trigger</div><div class="nl">Customer transfers funds</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-no">NO — rare</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-error"><div class="nt">Error</div><div class="nl">Rejected by bank</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">Option A</div><div class="nl">Request another RA</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-info"><div class="nt">Option B</div><div class="nl">Contact Customer Care</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── PAYMENT REQUEST PATH ─── -->
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-opt">Payment Request</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="flow-note">💳 Card users: direct · Non-card: requires active RA first</div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action">
+              <div class="nt">Action</div>
+              <div class="nl">Start Payment Request Wizard</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action">
+              <div class="nt">Submitted</div>
+              <div class="nl">Request sent immediately</div>
+              <div class="nd">No waiting period</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="flow-note">⚠️ <b>Max receivable amount</b> applies — depends on country</div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /flow-inner -->
+  </div><!-- /flow-canvas -->
+
+</div><!-- /ind-core -->
+
+
+<!-- ══════ INDIVIDUAL — NON-CORE ══════ -->
+<div id="tab-noncore" class="tab-panel">
+
+  <div class="seg-strip">
+    <div class="seg-strip-left">
+      <div class="seg-badges">
+        <span class="badge badge-noncore">Non-core / Restricted Countries</span>
+      </div>
+      <h2>Non-core Countries</h2>
+      <p>All users in restricted countries (e.g. China). Country prerequisites block both Payment Request and Add Funds from being used as FFT. Receiving Account is the only available path, for both individuals and companies.</p>
+    </div>
+    <div class="avail-chips">
+      <div class="avail-chip ac-yes"><span class="aci">✓</span> Receiving Account — only path</div>
+      <div class="avail-chip ac-no"><span class="aci">✗</span> Payment Request — country restriction</div>
+      <div class="avail-chip ac-no"><span class="aci">✗</span> Add Funds — country restriction</div>
+    </div>
+  </div>
+
+  <div class="flow-canvas">
+  <div class="flow-inner">
+    <div class="flow">
+
+      <div class="node-start">
+        New Payoneer user
+        <span class="sub-label">Post-onboarding · Account approved · Restricted country</span>
+      </div>
+
+      <div class="arr md"><div class="line"></div><div class="head"></div></div>
+
+      <div class="node-step ns-action">
+        <div class="nt">Action</div>
+        <div class="nl">Start Receiving Account Wizard</div>
+        <div class="nn">Multiple RAs can be requested simultaneously</div>
+      </div>
+
+      <div class="arr md"><div class="line"></div><div class="head"></div></div>
+
+      <div class="node-step ns-waiting">
+        <div class="nt">Waiting</div>
+        <div class="nl">Account in "Pending" status</div>
+        <div class="nd">Up to 3 days · Visible on RA page under "Pending"</div>
+      </div>
+
+      <div class="arr md"><div class="line"></div><div class="head"></div></div>
+
+      <div class="node-decision"><div class="dl">Bank approves?</div></div>
+
+    </div>
+
+    <!-- Fork: YES / NO -->
+    <div class="fork-wrap">
+      <div class="fork-bar" style="--fork-left:20%; --fork-right:20%;"></div>
+      <div class="fork-branches" style="gap: 80px;">
+
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-yes">YES — Approved</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-success">
+              <div class="nt">Success</div>
+              <div class="nl">RA Created &amp; Active</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-decision"><div class="dl">B2C or B2B?</div></div>
+            <div class="fork-wrap">
+              <div class="fork-bar" style="--fork-left:10%; --fork-right:10%;"></div>
+              <div class="fork-branches">
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-b2c">B2C · Marketplace</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="flow-note">ℹ️ Each marketplace has a different flow</div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Copy RA to marketplace</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">Trigger</div><div class="nl">Marketplace sends money in</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                  </div>
+                </div>
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-b2b">B2B</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Send RA to customer</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">Trigger</div><div class="nl">Customer transfers funds</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-no">NO — rare</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-error"><div class="nt">Error</div><div class="nl">Rejected by bank</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action"><div class="nt">Option A</div><div class="nl">Request another RA</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-info"><div class="nt">Option B</div><div class="nl">Contact Customer Care</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /flow-inner -->
+  </div><!-- /flow-canvas -->
+
+</div><!-- /noncore -->
+
+
+<!-- ══════ COMPANY — CORE ══════ -->
+<div id="tab-co-core" class="tab-panel">
+
+  <div class="seg-strip">
+    <div class="seg-strip-left">
+      <div class="seg-badges">
+        <span class="badge badge-co">Company</span>
+        <span class="badge badge-core">Core Countries</span>
+      </div>
+      <h2>Company — Core Countries</h2>
+      <p>Company or business entities in eligible countries. All 3 FFT paths are available. Receiving Account is open to all. Payment Request and Add Funds are direct for card users; non-card users access them after RA is active.</p>
+    </div>
+    <div class="avail-chips">
+      <div class="avail-chip ac-yes"><span class="aci">✓</span> Receiving Account — always</div>
+      <div class="avail-chip ac-cond"><span class="aci">◑</span> Payment Request — card direct / non-card: after RA</div>
+      <div class="avail-chip ac-cond"><span class="aci">◑</span> Add Funds — card: inline RA / non-card: after RA</div>
+    </div>
+  </div>
+
+  <div class="flow-canvas">
+  <div class="flow-inner" style="padding-left: 160px;">
+    <div class="flow">
+      <div class="node-start">
+        New Payoneer user (Company)
+        <span class="sub-label">Post-onboarding · Account approved · No funds yet</span>
+      </div>
+      <div class="arr md"><div class="line"></div><div class="head"></div></div>
+    </div>
+
+    <!-- Fork: 3 paths -->
+    <div class="fork-wrap">
+      <div class="fork-bar" style="--fork-left:10%; --fork-right:10%;"></div>
+      <div class="fork-branches">
+
+        <!-- ─── RECEIVING ACCOUNT PATH ─── -->
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-opt">Receiving Account</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action">
+              <div class="nt">Action</div>
+              <div class="nl">Start RA Wizard</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-waiting">
+              <div class="nt">Waiting</div>
+              <div class="nl">Pending — up to 3 days</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-decision"><div class="dl">Bank approves?</div></div>
+            <div class="fork-wrap">
+              <div class="fork-bar" style="--fork-left:5%; --fork-right:5%;"></div>
+              <div class="fork-branches">
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-yes">YES</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-success"><div class="nl">RA Active</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-decision"><div class="dl">B2C or B2B?</div></div>
+                    <div class="fork-wrap">
+                      <div class="fork-bar" style="--fork-left:5%; --fork-right:5%;"></div>
+                      <div class="fork-branches">
+                        <div class="fork-branch">
+                          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                          <div class="branch-chip bc-b2c">B2C</div>
+                          <div class="flow">
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="flow-note">ℹ️ Each marketplace has a different flow</div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nl">Copy RA to marketplace</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                          </div>
+                        </div>
+                        <div class="fork-branch">
+                          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                          <div class="branch-chip bc-b2b">B2B</div>
+                          <div class="flow">
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-action"><div class="nl">Send RA to customer</div></div>
+                            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="fork-branch">
+                  <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+                  <div class="branch-chip bc-no">NO — rare</div>
+                  <div class="flow">
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-error"><div class="nl">Rejected</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-action"><div class="nt">A</div><div class="nl">Request another RA</div></div>
+                    <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+                    <div class="node-step ns-info"><div class="nt">B</div><div class="nl">Customer Care</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── PAYMENT REQUEST PATH ─── -->
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-opt">Payment Request</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="flow-note">💳 Card users: direct · Non-card: requires active RA first</div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Start PR Wizard</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action"><div class="nt">Submitted</div><div class="nl">Request sent immediately</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="flow-note">⚠️ <b>Max amount</b> applies</div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+          </div>
+        </div>
+
+        <!-- ─── ADD FUNDS PATH ─── -->
+        <div class="fork-branch">
+          <div class="fork-branch-top"><div class="line-down"></div><div class="arrow-tip"></div></div>
+          <div class="branch-chip bc-opt">Add Funds</div>
+          <div class="flow">
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="flow-note">💳 Card: RA created inline · Non-card: requires active RA first</div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action">
+              <div class="nt">Action</div>
+              <div class="nl">Start Add Funds Wizard</div>
+              <div class="nn">RA created inline inside wizard — not a separate step</div>
+            </div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-waiting"><div class="nt">Waiting (inside wizard)</div><div class="nl">RA pending approval</div><div class="nd">Up to 3 days</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-success"><div class="nt">Created</div><div class="nl">RA Active</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-action"><div class="nt">Action</div><div class="nl">Use RA to Add Funds</div></div>
+            <div class="arr sm"><div class="line"></div><div class="head"></div></div>
+            <div class="node-step ns-success"><div class="nl">✓ FFT Complete</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /flow-inner -->
+  </div><!-- /flow-canvas -->
+
+</div><!-- /co-core -->
+
+
+</div><!-- /page -->
+
+<script>
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { switchTab(this.dataset.tab); });
+  });
+</script>
+</body>
+</html>
